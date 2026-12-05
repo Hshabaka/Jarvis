@@ -208,7 +208,7 @@
     rawSet(KT, tb);
   }
   function fmtDate(t) {
-    var d = new Date(t); try { return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return d.toISOString().slice(0, 16); }
+    return SiteDate.dt(t);
   }
   function modeName(x) { if (x.mode === 'mist') return 'Mistakes' + (LV[x.lv] ? ' ' + LV[x.lv].code : ' notebook'); return x.lv === 'final' ? 'Final Exam' : 'Training ' + LV[x.lv].code; }
 
@@ -465,7 +465,7 @@
   function relDay(t) {
     var d = Math.round((t - dayStart(0)) / 86400000);
     if (d <= 0) return 'today'; if (d === 1) return 'tomorrow'; if (d < 7) return 'in ' + d + ' days'; if (d === 7) return 'in 1 week';
-    return fmtDate(t).replace(/ \d\d:\d\d$/, '');
+    return SiteDate.date(t);
   }
   function reviewStats() {
     var R = rv(), now = Date.now(), all = Object.keys(R).map(function (k) { return R[k]; });
