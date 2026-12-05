@@ -280,7 +280,7 @@
         persist(); render();
       });
       var li = el('li', { class: 'step' }, [box, el('label', { 'for': 'tr-' + step.id }, [step.title])]);
-      if (doneAt) li.appendChild(el('span', { class: 'done-at' }, [new Date(doneAt).toLocaleDateString('en-GB')]));
+      if (doneAt) li.appendChild(el('span', { class: 'done-at' }, [SiteDate.date(doneAt)]));
       return li;
     }));
     var tdone = s.tracker.filter(function (st) { return store.data.tracker[st.id]; }).length;
