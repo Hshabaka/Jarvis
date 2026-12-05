@@ -387,7 +387,7 @@
 
   /* ---------- Home: user icon and settings view ---------- */
   function isHome() { return !!SELF && SELF.replace(/js\/sync\.js.*$/, '') === location.origin + location.pathname; }
-  function fmt(t) { var d = new Date(t); try { return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return d.toISOString().slice(0, 16); } }
+  function fmt(t) { return SiteDate.dt(t); }
   function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   var CSS = 'html:root:root:root{--gs-cd:#e9e9e6;--gs-tx:#1f2022;--gs-ac:#0b625b;--gs-mu:#5f6165;--gs-bd:#d3d3cf;--gs-ok:#0b7a43;--gs-no:#b4310d;--gs-on:#fff}'
     + 'html.sn-dark:root:root:root{--gs-cd:#1f2022;--gs-tx:#ececea;--gs-ac:#5eead4;--gs-mu:#a3a5a9;--gs-bd:#3b3c40;--gs-ok:#4ade80;--gs-no:#fb923c;--gs-on:#0f1f1d}'
