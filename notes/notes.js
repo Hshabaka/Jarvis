@@ -19,7 +19,7 @@
   function all() { return Object.keys(items).map(function (k) { return items[k]; }).filter(function (x) { return x.id !== REG && x.p !== '__meta'; }); }
   function live() { return all().filter(function (x) { return !x.x; }); }
   function kids(id, del) { return all().filter(function (x) { return x.p === id && (!!x.x) === !!del; }).sort(function (a, b) { return (a.o || 0) - (b.o || 0) || a.id.localeCompare(b.id); }); }
-  function dfmt(w) { if (!w) return ''; var d = new Date(w); if (isNaN(d)) return ''; var p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + (/T00:00$/.test(w) ? '' : ' ' + p(d.getHours()) + ':' + p(d.getMinutes())); }
+  function dfmt(w) { if (!w) return ''; var d = new Date(w); if (isNaN(d)) return ''; return SiteDate.date(d) + (/T00:00$/.test(w) ? '' : ' ' + SiteDate.time(d)); }
   function overdue(it) { return it.du && it.w && !it.d && new Date(it.w).getTime() <= now(); }
   /* Filter + Group view (display only). Own key; notes data is never written. */
   var vall = jget('jarvis-notes.view', {}), vpan = ''; if (!vall.h) vall.h = {}; if (!vall.s) vall.s = {};
@@ -477,11 +477,10 @@
   /* editor (add and edit): approved design with Follow-ups */
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   function nowLocal() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
-  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function fuFmt(w) {
-    var d = new Date(w); if (isNaN(d)) return ''; var t = new Date(), y = new Date(), hm = p2(d.getHours()) + ':' + p2(d.getMinutes()); y.setDate(t.getDate() - 1);
+    var d = new Date(w); if (isNaN(d)) return ''; var t = new Date(), y = new Date(), hm = SiteDate.time(d); y.setDate(t.getDate() - 1);
     var same = function (a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
-    return (same(d, t) ? 'Today' : same(d, y) ? 'Yesterday' : MON[d.getMonth()] + ' ' + d.getDate()) + ', ' + hm;
+    return same(d, t) ? 'Today, ' + hm : same(d, y) ? 'Yesterday, ' + hm : SiteDate.date(d) + ' ' + hm;
   }
   function fsize(s) { return s ? (s > 1048576 ? (s / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(s / 1024)) + ' KB') : ''; }
   function grow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; t.style.overflowY = t.scrollHeight > window.innerHeight * .55 ? 'auto' : 'hidden'; }
