@@ -167,6 +167,7 @@
         else if (/\/(a1|a2|b1)\/(index\.html)?$/.test(pth)) pk = 'list';
         else if (/\/learning\/deutsch\/exam\/?(index\.html)?$/.test(pth)) pk = 'dexam';
         else if (/\/progress\/?(index\.html)?$/.test(pth)) pk = 'dprog';
+        else if (/\/mypage\/?(index\.html)?$/.test(pth)) pk = 'dprog';
         else if (/\/learning\/deutsch\/?(index\.html)?$/.test(pth)) pk = 'deutsch';
         else if (/\/learning\/?(index\.html)?$/.test(pth)) pk = 'learning';
         else if (pth.indexOf('/training/') !== -1) pk = 'training';
@@ -301,6 +302,7 @@
     if ((m = p.match(/\/(a1|a2|b1)\/(index\.html)?$/))) return { kind: 'list', level: m[1] };
     if (/\/learning\/deutsch\/exam\/?(index\.html)?$/.test(p)) return { kind: 'dexam' };
     if (/\/progress\/?(index\.html)?$/.test(p)) return { kind: 'dprog' };
+    if (/\/mypage\/?(index\.html)?$/.test(p)) return { kind: 'cpage' };
     if (/\/learning\/deutsch\/?(index\.html)?$/.test(p)) return { kind: 'deutsch' };
     if (/\/learning\/?(index\.html)?$/.test(p)) return { kind: 'learning' };
     if (/\/health\/?(index\.html)?$/.test(p)) return { kind: 'health' };
@@ -319,7 +321,7 @@
   function proxy(id) { return function () { var o = document.getElementById(id); if (o) o.click(); }; }
   function title() {
     var t = T[L], k = PG.kind, s = '';
-    if (k === 'home') s = t.home; else if (k === 'learning') s = t.learning; else if (k === 'deutsch') s = t.deutsch; else if (k === 'training') s = t.training; else if (k === 'health') s = 'Health'; else if (k === 'dexam') s = 'Training & Exam'; else if (k === 'dprog') s = L === 'ar' ? '\u062a\u0642\u062f\u0651\u0645\u064a' : 'My progress';
+    if (k === 'home') s = t.home; else if (k === 'learning') s = t.learning; else if (k === 'deutsch') s = t.deutsch; else if (k === 'training') s = t.training; else if (k === 'health') s = 'Health'; else if (k === 'dexam') s = 'Training & Exam'; else if (k === 'cpage') { try { var cq = JSON.parse(localStorage.getItem('german-site.cpage.' + decodeURIComponent((location.hash || '').slice(1)))); s = (cq && cq.t) || ((location.hash || '') === '#_lib' ? 'Block library' : 'Page'); } catch (e) { s = 'Page'; } } else if (k === 'dprog') s = L === 'ar' ? '\u062a\u0642\u062f\u0651\u0645\u064a' : 'My progress';
     else if (k === 'lesson') s = LV.code + ' · ' + slabel(PG.sid); else if (k === 'list') s = LV.code + ' · ' + t.lessons;
     else if (k === 'playlist') s = LV.code + ' · ' + t.playlist; else if (k === 'files') s = LV.code + ' · ' + t.files; else s = 'A1 · S28 · ' + t.exam;
     return s;
