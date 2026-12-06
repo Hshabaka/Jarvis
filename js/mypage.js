@@ -77,7 +77,7 @@
   function find(id) { for (var r = 0; r < P.rw.length; r++) for (var c = 0; c < P.rw[r].length; c++) if (P.rw[r][c].id === id) return { r: r, c: c, b: P.rw[r][c] }; return null; }
   function mk(k) { var b = { id: uid(), k: k }; if (k === 'c' || k === 'u') b.it = [{ x: '', d: 0 }]; if (k === 'h') b.lv = 1; return b; }
   function clean() { P.rw = P.rw.filter(function (r) { return r.length; }); if (!P.rw.length) P.rw.push([mk('t')]); }
-  function rm(id) { var f = find(id); if (!f) return; if (f.b.k === 'i' && f.b.img) idbDel(f.b.img); P.rw[f.r].splice(f.c, 1); clean(); }
+  function rm(id) { var f = find(id); if (!f) return; if (f.b.k === 'i' && f.b.img) delImg(f.b.img); P.rw[f.r].splice(f.c, 1); clean(); }
   function insRow(at, b) { P.rw.splice(at, 0, [b]); }
   function relocate(id, tid, pos) {
     var f = find(id), t = find(tid); if (!f || !t || id === tid) return; var b = f.b;
@@ -93,17 +93,16 @@
   function idb() { return db || (db = new Promise(function (res, rej) { var r = indexedDB.open('german-cpages', 1); r.onupgradeneeded = function () { r.result.createObjectStore('img'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; })); }
   function idbGet(k) { return idb().then(function (d) { return new Promise(function (res, rej) { var q = d.transaction('img').objectStore('img').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { rej(q.error); }; }); }); }
   function idbPut(k, v) { return idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('img', 'readwrite'); t.objectStore('img').put(v, k); t.oncomplete = function () { res(); }; t.onerror = function () { rej(t.error); }; }); }); }
-  function idbDel(k) { return idb().then(function (d) { return new Promise(function (res) { var t = d.transaction('img', 'readwrite'); t.objectStore('img').delete(k); t.oncomplete = function () { res(); }; t.onerror = function () { res(); }; }); }).catch(function () {}); }
+  function delImg(id) { var G = window.GermanSync; if (G && G.blob) G.blob.del(id); }
   /* Pictures follow the Dropbox sign-in like everything else: each new picture is sent once to /german-img/ (add only), and a picture missing here is fetched from there. */
   var IQ = 'german-site.imgq';
   function iqGet() { try { return JSON.parse(localStorage.getItem(IQ)) || {}; } catch (e) { return {}; } }
   function iqSet(m) { try { localStorage.setItem(IQ, JSON.stringify(m)); } catch (e) {} }
   function toText(bl) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; r.readAsDataURL(bl); }); }
   function toBlob(t) { var m = /^data:([^;,]+);base64,(.*)$/.exec(t || ''); if (!m) return null; var bin = atob(m[2]), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: m[1] }); }
-  var IMG_UP = false; /* stays off until Hossam says OK to write picture files into his Dropbox */
   var pumping = false;
   function pump() {
-    var GS = window.GermanSync; if (!IMG_UP || pumping || !GS || !GS.blob || !GS.blob.ok()) return;
+    var GS = window.GermanSync; if (pumping || !GS || !GS.blob || !GS.blob.ok()) return;
     var q = iqGet(), ids = Object.keys(q).filter(function (k) { return !q[k]; }); if (!ids.length) return; pumping = true;
     (function next(i) {
       if (i >= ids.length) { pumping = false; return; }
@@ -131,7 +130,7 @@
   function menuKey(e) { if (!menu) return false; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); var n = menuSt.list.length; menuSt.idx = (menuSt.idx + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; paintMenu(); return true; } if (e.key === 'Enter') { e.preventDefault(); var t = menuSt.list[menuSt.idx], p = menuSt.pick; closeMenu(); if (t) p(t[0]); return true; } if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return true; } return false; }
   function turn(id, k, clearText) {
     var f = find(id); if (!f) return; var b = f.b, nb = mk(k), x = clearText ? '' : b.x;
-    if (b.k === 'i' && b.img && k !== 'i') idbDel(b.img);
+    if (b.k === 'i' && b.img && k !== 'i') delImg(b.img);
     var keep = { id: b.id, c: b.c }; for (var q in nb) b[q] = nb[q]; b.id = keep.id; if (keep.c) b.c = keep.c;
     ['x', 'u', 'img', 'sz', 'z'].forEach(function (q) { if (q !== 'x') delete b[q]; }); if (k === 'c' || k === 'u') { b.it = [{ x: x || '', d: 0 }]; delete b.x; } else if (k === 'h' || k === 't' || k === 'o' || k === 'l') b.x = x || ''; else delete b.x;
     save(); draw(); if (k === 'd') { select(b.id); } else focusBlock(b.id, true);
@@ -222,7 +221,7 @@
     }
     else if (b.k === 'i') {
       var bx = h('div'); c.appendChild(bx);
-      function pick() { var f = h('input'); f.type = 'file'; f.accept = 'image/*'; f.addEventListener('change', function () { var file = f.files && f.files[0]; if (!file) return; if (file.size > 25 * 1048576) { window.alert('This picture is too big (over 25 MB).'); return; } shrink(file).then(function (bl) { var old = b.img, nid = 'm' + uid(); return idbPut(nid, bl).then(function () { iqAdd(nid); b.img = nid; b.sz = bl.size; delete b.u; save(); if (old) idbDel(old); draw(); select(b.id); }); }).catch(function () { window.alert('Could not add this picture.'); }); }); f.click(); }
+      function pick() { var f = h('input'); f.type = 'file'; f.accept = 'image/*'; f.addEventListener('change', function () { var file = f.files && f.files[0]; if (!file) return; if (file.size > 25 * 1048576) { window.alert('This picture is too big (over 25 MB).'); return; } shrink(file).then(function (bl) { var old = b.img, nid = 'm' + uid(); return idbPut(nid, bl).then(function () { iqAdd(nid); b.img = nid; b.sz = bl.size; delete b.u; save(); if (old) delImg(old); draw(); select(b.id); }); }).catch(function () { window.alert('Could not add this picture.'); }); }); f.click(); }
       if (!b.img && !b.u) { var p2 = h('div', 'cp-pk'); var ub = h('button', 'cp-c', 'Upload picture'); ub.type = 'button'; ub.addEventListener('click', pick); var li = h('input'); li.type = 'url'; li.placeholder = 'or paste an image link (web or Google Drive)'; var ok2 = h('button', 'cp-c', 'OK'); ok2.type = 'button'; function setU() { var u = imgUrl(li.value); if (u) { b.u = li.value; save(); draw(); select(b.id); } else li.style.outline = '2px solid var(--cp-no)'; } ok2.addEventListener('click', setU); li.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); setU(); } }); p2.appendChild(ub); p2.appendChild(li); p2.appendChild(ok2); bx.appendChild(p2); }
       else if (b.u) { var im = h('img', 'cp-im'); im.src = imgUrl(b.u); im.referrerPolicy = 'no-referrer'; im.alt = 'Picture'; im.addEventListener('error', function () { im.replaceWith(h('div', 'cp-ph', 'This picture could not load (offline, or the link is private).')); }); bx.appendChild(im); }
       else idbGet(b.img).then(function (bl) { return bl ? (iqAdd(b.img), bl) : fetchImg(b.img); }).then(function (bl) { if (!bl) bx.appendChild(h('div', 'cp-ph', 'This picture is on another device. Sign in to Dropbox and sync to get it here.')); else { var im = h('img', 'cp-im'); var u = URL.createObjectURL(bl); urls.push(u); im.src = u; im.alt = 'Picture'; bx.appendChild(im); } }).catch(function () { bx.appendChild(h('div', 'cp-ph', 'Could not open this picture.')); });
@@ -281,7 +280,7 @@
   window.addEventListener('germansync-change', function () { if (P && !menu && document.querySelector('.cp-ph') && !(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) draw(); });
   /* Page actions for the page menu in the top bar (tabbar.js). */
   window.__cpAct = {
-    del: function () { if (!P || !window.confirm('Delete this page and everything on it?')) return; P.rw.forEach(function (r) { r.forEach(function (b) { if (b.k === 'i' && b.img) idbDel(b.img); }); }); C.del(P.id); curId = ''; P = null; sel = ''; paintBar(); (window.__snGo || function (u) { location.href = u; })('./'); },
+    del: function () { if (!P || !window.confirm('Delete this page and everything on it?')) return; P.rw.forEach(function (r) { r.forEach(function (b) { if (b.k === 'i' && b.img) delImg(b.img); }); }); C.del(P.id); curId = ''; P = null; sel = ''; paintBar(); (window.__snGo || function (u) { location.href = u; })('./'); },
     link: function () { return P ? new URL('mypage/#' + P.id, document.baseURI).href : ''; }
   };
   setInterval(function () { if (!P || !curId || timer || menu || (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) return; var q = C.get(curId); if (!q) return; if (q.u !== P.u) { P = norm(q); draw(); } }, 2500);
