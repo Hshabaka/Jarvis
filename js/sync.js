@@ -114,10 +114,10 @@
   };
 
   /* ---------- registry ---------- */
-  /* register({ id, keys: [..], prefix: '..', strategy: 'newest' | 'union' | 'lesson' | 'entries' | function (L, R) }) */
+  /* register({ id, keys: [..], prefix: '..', strategy: 'newest' | 'union' | 'lesson' | 'entries' | function (L, R), whole: true (one conflict item per key), quiet: true (never ask, the strategy merges it) }) */
   function register(c) {
     for (var i = 0; i < sections.length; i++) if (sections[i].id === c.id) { sections.splice(i, 1); break; }
-    sections.push({ id: c.id, keys: c.keys || [], prefix: c.prefix || '', strategy: c.strategy || 'newest' });
+    sections.push({ id: c.id, keys: c.keys || [], prefix: c.prefix || '', strategy: c.strategy || 'newest', whole: !!c.whole, quiet: !!c.quiet });
   }
   register({ id: 'lesson', prefix: 'german-site.progress.', strategy: 'lesson' });
   register({ id: 'practice', keys: ['german-a1-progress'], strategy: 'union' });
@@ -232,11 +232,12 @@
      notebook entry or review card, a lesson answer, a top-level item of another section) exists on both sides with different content,
      and both sides changed it after this device's last sync. Ticked lesson steps are never a conflict (they only add up). */
   function strip(x) { if (isObj(x)) { var c = {}; Object.keys(x).forEach(function (k) { if (k !== 'u') c[k] = x[k]; }); return c; } return x; }
-  function flat(sec, M) {
+  function flat(sec, M, whole) {
     var o = {};
     Object.keys(M || {}).forEach(function (k) {
       var e = M[k]; if (!e || e.del || e.val == null) return; var u = e.u || 0, v = e.val;
-      if (sec === 'exam') { if (k === EX.n || k === EX.r) Object.keys(v).forEach(function (id) { o[k + '|' + id] = { p: [k, '', id], v: v[id], u: v[id].u || v[id].t || 0 }; }); }
+      if (whole) o[k + '|'] = { p: [k, '', null], v: v, u: u };
+      else if (sec === 'exam') { if (k === EX.n || k === EX.r) Object.keys(v).forEach(function (id) { o[k + '|' + id] = { p: [k, '', id], v: v[id], u: v[id].u || v[id].t || 0 }; }); }
       else if (sec === 'lesson') { Object.keys(v.answers || {}).forEach(function (id) { o[k + '|a|' + id] = { p: [k, 'answers', id], v: v.answers[id], u: u }; }); }
       else if (isObj(v)) Object.keys(v).forEach(function (id) { o[k + '|' + id] = { p: [k, '', id], v: v[id], u: u }; });
       else o[k + '|'] = { p: [k, '', null], v: v, u: u };
@@ -246,7 +247,8 @@
   function detect(L, R, last) {
     var out = [];
     sections.forEach(function (s) {
-      var l = flat(s.id, L[s.id]), r = flat(s.id, (R[s.id] && R[s.id].keys) || {});
+      if (s.quiet) return;
+      var l = flat(s.id, L[s.id], s.whole), r = flat(s.id, (R[s.id] && R[s.id].keys) || {}, s.whole);
       Object.keys(l).forEach(function (k) { var a = l[k], b = r[k]; if (b && a.u > last && b.u > last && canon(strip(a.v)) !== canon(strip(b.v))) out.push({ sec: s.id, p: a.p, l: a, r: b }); });
     });
     return out;
@@ -281,7 +283,7 @@
     Object.keys(rs).forEach(function (id) { out[id] = rs[id]; });
     sections.forEach(function (s) {
       var L = loc[s.id] || {}, R = (rs[s.id] && rs[s.id].keys) || {};
-      var M = stratOf(s)(L, R), cut = now - 90 * 864e5;
+      var M = JSON.parse(JSON.stringify(stratOf(s)(L, R))), cut = now - 90 * 864e5; /* own copy: a choice below must not edit this device's own entries before they are compared */
       if (choice) confl.forEach(function (c) {
         if (c.sec !== s.id) return; var pick = choice === 'local' ? c.l : c.r, other = choice === 'local' ? c.r : c.l;
         lost.push({ sec: c.sec, p: c.p, side: choice === 'local' ? 'saved' : 'device', val: other.v });
@@ -335,11 +337,12 @@
   }
   function vtxt(v) {
     if (v == null) return '(empty)'; if (typeof v === 'string' || typeof v === 'number') return String(v).slice(0, 60);
-    if (typeof v === 'object') { var t = v.q || v.w || v.word || v.text || v.a || v.v; if (t != null && typeof t !== 'object') return String(t).slice(0, 60); try { return JSON.stringify(strip(v)).slice(0, 60); } catch (e) { return '(changed)'; } }
+    if (typeof v === 'object') { var t = v.q || v.w || v.word || v.text || v.a || v.v; if (t != null && typeof t !== 'object') return String(t).slice(0, 60); return '(changed)'; }
     return String(v).slice(0, 60);
   }
   function describe(c) {
     var p = c.p || [], what = c.sec === 'lesson' ? 'Lesson answer' : c.sec === 'exam' ? 'Notebook or review' : c.sec === 'practice' ? 'Practice' : 'Item';
+    if (c.sec === 'cpages' || c.sec === 'clib') { var t0 = (c.l && c.l.v && c.l.v.t) || (c.r && c.r.v && c.r.v.t) || ''; return { what: c.sec === 'clib' ? 'Block library' : 'Page' + (t0 ? ' \u00b7 ' + String(t0).slice(0, 40) : ''), lv: 'edited', rv: 'edited', lu: (c.l && c.l.u) || 0, ru: (c.r && c.r.u) || 0 }; }
     var id = p[2] || p[1] || ''; if (c.sec === 'exam' && c.l && c.l.v && c.l.v.q) id = c.l.v.q;
     return { what: what + (id ? ' \u00b7 ' + String(id).slice(0, 40) : ''), lv: vtxt(c.l && c.l.v), rv: vtxt(c.r && c.r.v), lu: (c.l && c.l.u) || 0, ru: (c.r && c.r.u) || 0 };
   }
