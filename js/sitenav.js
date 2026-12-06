@@ -260,8 +260,8 @@
   function sdir(sid) { return 's' + pad2(sid); }
   function slabel(sid) { return sid === 'rev' ? 'Review' : 'S' + pad2(sid); }
   var T = {
-    en: { home: 'Home', learning: 'Learning', deutsch: 'Deutsch', level: 'Level', lessons: 'Lessons', playlist: 'Playlist', files: 'PDF files', prev: 'Previous', next: 'Next', exam: 'Exam practice', soon: 'not available yet', training: 'Training', plan: 'Workout plan', lib: 'Exercises by muscle', menu: 'Menu', lock: 'Lock', upd: 'Refresh site', lang: 'العربية', langA: 'Switch to Arabic', n28: '28 lessons', theme: 'Dark theme', zoom: 'Zoom', langRow: 'Language', zin: 'Zoom in', zout: 'Zoom out', site: 'Site navigation' },
-    ar: { home: 'الرئيسية', learning: 'التعلّم', deutsch: 'Deutsch', level: 'المستوى', lessons: 'قايمة الدروس', playlist: 'بلاي ليست', files: 'ملفات PDF', prev: 'السابق', next: 'التالي', exam: 'تدريب الامتحان', soon: 'لسه ما اتضافش', training: 'التمرين', plan: 'خطة التمرين', lib: 'تمارين حسب العضلة', menu: 'القائمة', lock: 'قفل', upd: 'تحديث الموقع', lang: 'EN', langA: 'التبديل للإنجليزي', n28: '28 درس', theme: 'الوضع الداكن', zoom: 'تكبير', langRow: 'اللغة', zin: 'تكبير', zout: 'تصغير', site: 'التنقل في الموقع' }
+    en: { home: 'Home', learning: 'Learning', deutsch: 'Deutsch', level: 'Level', lessons: 'Lessons', playlist: 'Playlist', files: 'PDF files', prev: 'Previous', next: 'Next', exam: 'Exam practice', soon: 'not available yet', training: 'Training', plan: 'Workout plan', lib: 'Exercises by muscle', menu: 'Menu', upd: 'Refresh site', lang: 'العربية', langA: 'Switch to Arabic', n28: '28 lessons', theme: 'Dark theme', zoom: 'Zoom', langRow: 'Language', zin: 'Zoom in', zout: 'Zoom out', site: 'Site navigation' },
+    ar: { home: 'الرئيسية', learning: 'التعلّم', deutsch: 'Deutsch', level: 'المستوى', lessons: 'قايمة الدروس', playlist: 'بلاي ليست', files: 'ملفات PDF', prev: 'السابق', next: 'التالي', exam: 'تدريب الامتحان', soon: 'لسه ما اتضافش', training: 'التمرين', plan: 'خطة التمرين', lib: 'تمارين حسب العضلة', menu: 'القائمة', upd: 'تحديث الموقع', lang: 'EN', langA: 'التبديل للإنجليزي', n28: '28 درس', theme: 'الوضع الداكن', zoom: 'تكبير', langRow: 'اللغة', zin: 'تكبير', zout: 'تصغير', site: 'التنقل في الموقع' }
   };
   var I = {
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -270,7 +270,6 @@
     list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
     play: '<path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v5H4zM17 14h3v5h-3z"/>',
     file: '<path d="M7 3h7l5 5v13H7zM14 3v5h5"/>',
-    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
     refresh: '<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>',
     gsync: '<path d="M20 12a8 8 0 0 0-14-5.3L4 9"/><path d="M4 4v5h5"/><path d="M4 12a8 8 0 0 0 14 5.3L20 15"/><path d="M20 20v-5h-5"/>',
     guser: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
@@ -315,7 +314,7 @@
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function a(h, t, cls) { var e = el('a', cls, t); e.href = h; return e; }
   function dir() { return L === 'ar' ? 'rtl' : 'ltr'; }
-  var hoverAt = 0, gateOn = false, hdr = el('header', 'hdr'), sub = el('nav', 'sn'), panel = null, menuBtn = null, lockB, updB;
+  var hoverAt = 0, gateOn = false, hdr = el('header', 'hdr'), sub = el('nav', 'sn'), panel = null, menuBtn = null, updB;
   if (window.__snr) { window.__snr.hdr = hdr; window.__snr.setOpen = setOpen; window.__snr.f = { npUI: npUI }; }
   function ibtn(name, label, fn) { var b = el('button', 'hb'); b.type = 'button'; b.setAttribute('aria-label', label); b.title = label; b.appendChild(icon(name)); b.addEventListener('click', fn); return b; }
   function proxy(id) { return function () { var o = document.getElementById(id); if (o) o.click(); }; }
@@ -481,7 +480,7 @@
     w.addEventListener('click', function (e) { if (e.target === w) w.remove(); });
     row.appendChild(y); row.appendChild(n); box.appendChild(row); w.appendChild(box); document.body.appendChild(w);
   }
-  function syncGate() { var on = !!document.getElementById('lock-btn'); if (updB) updB.style.display = on ? '' : 'none'; if (lockB) lockB.style.display = on ? '' : 'none'; if (on !== gateOn) { gateOn = on; drawPanel(); } }
+  function syncGate() { var on = !!document.getElementById('upd-btn'); if (updB) updB.style.display = on ? '' : 'none'; if (on !== gateOn) { gateOn = on; drawPanel(); } }
   function drawPanel() {
     var t = T[L], k = PG.kind;
     if (!panel) { panel = el('div', 'mp'); panel.id = 'sn-menu'; document.body.appendChild(panel); }
@@ -489,8 +488,7 @@
     var bar = el('div', 'tb'); bar.setAttribute('dir', 'ltr'); bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Display and site tools');
     function tbn(name, aria, fn, pressed) { var b = el('button', 'tbn'); b.type = 'button'; b.setAttribute('aria-label', aria); b.title = aria; if (name.length > 1 && I[name]) b.appendChild(icon(name)); if (pressed != null) b.setAttribute('aria-pressed', pressed ? 'true' : 'false'); b.addEventListener('click', function (e) { e.stopPropagation(); fn(); }); return b; }
     var zg = el('div', 'tbz'); zg.appendChild(tbn('minus', t.zout, function () { setZoom(getZoom() - 0.1); })); zg.appendChild(el('span', 'tbv', String(Math.round(getZoom() * 100)))); zg.appendChild(tbn('plus', t.zin, function () { setZoom(getZoom() + 0.1); })); bar.appendChild(zg);
-    if (document.getElementById('lock-btn')) bar.appendChild(tbn('refresh', t.upd, function () { var o = document.getElementById('upd-btn'); if (o) o.click(); }));
-    if (document.getElementById('lock-btn')) bar.appendChild(tbn('lock', t.lock, function () { var o = document.getElementById('lock-btn'); if (o) o.click(); }));
+    if (document.getElementById('upd-btn')) bar.appendChild(tbn('refresh', t.upd, function () { var o = document.getElementById('upd-btn'); if (o) o.click(); }));
     var gb = tbn('guser', 'User settings', function () { var base = location.href.replace(/(\/Jarvis\/).*$/, '$1'); if (/^https?:\/\/[^/]+\/Jarvis\/(index\.html)?(#.*)?$/.test(location.href)) { location.hash = '#user'; setOpen(false); } else location.href = base + '#user'; }); gb.className += ' gsu-mu'; bar.appendChild(gb);
     var cx = el('button', 'mi mclose'); cx.type = 'button'; cx.setAttribute('aria-label', 'Close'); cx.appendChild(el('span', 'mt', 'Close')); cx.appendChild(el('span', 'mx', '\u2715')); cx.addEventListener('click', function (e) { e.stopPropagation(); setOpen(false); }); panel.appendChild(cx);
     function row(h, ic, label, cur, depth, badge, off) {
@@ -812,7 +810,7 @@
   function render() { homeTrainingIcon(); trimHubHead(); trimTrainingHead(); applyView(); var o = panel && panel.classList.contains('open'); applyHub(); drawHeader(); drawActions(); drawPanel(); setOpen(!!o); }
   var st = document.createElement('style');
   st.textContent = ':root{color-scheme:light dark}html.locked .hdr,html.locked .sn,html.locked .mp{display:none!important}'
-    + '#upd-btn,#lock-btn{display:none!important}'
+    + '#upd-btn{display:none!important}'
     + '.hdr{position:sticky;top:0;z-index:70;display:flex;align-items:center;gap:6px;height:42px;padding:0 6px;background:#fff;color:#0f172a;border-bottom:1px solid #cbd5e1;box-shadow:0 1px 6px rgba(15,23,42,.08);font-size:16px}'
     + '.hdr .ht{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}'
     + '.hb{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:40px;height:40px;padding:0 6px;border:0;border-radius:12px;background:transparent;color:#0f172a;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.hb:hover,.hb:focus-visible{background:#e2e8f0;outline:none}.hb-m{background:#0f172a;color:#fff}.hb-m:hover,.hb-m:focus-visible{background:#1e293b}'
