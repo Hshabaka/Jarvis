@@ -218,6 +218,16 @@
     w.addEventListener('focusin', function () { if (sel !== b.id) select(b.id); }); w.addEventListener('click', function () { if (sel !== b.id) select(b.id); });
     return w;
   }
+  /* Locked page: read only. No editing, adding, dragging or arranging. Links and Page settings still work. */
+  var LKE = ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'beforeinput', 'input', 'paste', 'cut', 'drop', 'dragstart', 'contextmenu', 'click'];
+  function lockOn(m, p) {
+    var q = C.get(p.id); if (!q || !q.lk) return;
+    m.classList.add('cp-locked');
+    var ad = m.querySelector('.cp-add'); if (ad) ad.style.display = 'none';
+    [].forEach.call(m.querySelectorAll('[contenteditable]'), function (e) { e.setAttribute('contenteditable', 'false'); });
+    [].forEach.call(m.querySelectorAll('.cp-rows input,.cp-rows textarea,.cp-rows select'), function (e) { if (e.type === 'checkbox' || e.type === 'radio') e.disabled = true; else e.readOnly = true; });
+    LKE.forEach(function (t) { m.addEventListener(t, function (e) { var x = e.target; if (x && x.closest && (x.closest('details.cp-d') || x.closest('a[href]'))) return; if (t === 'click' && x && x.closest && !x.closest('.cp-rows')) return; e.preventDefault(); e.stopImmediatePropagation(); }, true); });
+  }
   function draw() {
     urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); urls = []; closeMenu();
     app.textContent = ''; var m = h('main', 'cp'); app.appendChild(m); var p = P; setHead(p);
@@ -232,6 +242,7 @@
     r4.appendChild(chip('Delete page', null, function () { if (!window.confirm('Delete this page and everything on it?')) return; P.rw.forEach(function (r) { r.forEach(function (b) { if (b.k === 'i' && b.img) idbDel(b.img); }); }); C.del(p.id); curId = ''; P = null; sel = ''; paintBar(); (window.__snGo || function (u) { location.href = u; })('./'); }, 'x')); d.appendChild(r4); m.appendChild(d);
     var rows = h('div', 'cp-rows'); p.rw.forEach(function (r) { var re = h('div', 'cp-row'); r.forEach(function (b) { re.appendChild(block(b)); }); rows.appendChild(re); }); m.appendChild(rows);
     var ad = h('div', 'cp-add'); ad.appendChild(chip('+ Block', null, function () { var el = document.activeElement; var nb = null; openMenu({ pick: function (k) { nb = mk(k); P.rw.push([nb]); save(); draw(); if (k === 'd' || k === 'i' || k === 'y' || k === 'l') select(nb.id); else focusBlock(nb.id); } }); })); m.appendChild(ad);
+    lockOn(m, p);
     if (sel && !find(sel)) sel = ''; paintBar(); var s = sel && document.querySelector('.cp-b[data-id="' + sel + '"]'); if (s) s.classList.add('sel');
   }
   function renderLib() {
