@@ -16,7 +16,7 @@
   var CFG = 'german-site.sbcfg', CF = cfgLoad(), LB = CF.l;
   function cfgLoad() {
     var v = null; try { v = JSON.parse(localStorage.getItem(CFG)); } catch (e) {} v = v && typeof v === 'object' ? v : {};
-    var o = { l: v.l && typeof v.l === 'object' ? v.l : {}, o: v.o && typeof v.o === 'object' ? v.o : {}, h: Array.isArray(v.h) ? v.h : [], fw: Array.isArray(v.fw) ? v.fw : [], of: Array.isArray(v.of) ? v.of : [], u: v.u || 0 };
+    var o = { l: v.l && typeof v.l === 'object' ? v.l : {}, o: v.o && typeof v.o === 'object' ? v.o : {}, h: Array.isArray(v.h) ? v.h : [], fw: Array.isArray(v.fw) ? v.fw : [], of: Array.isArray(v.of) ? v.of : [], fs: v.fs && typeof v.fs === 'object' ? v.fs : {}, u: v.u || 0 };
     try { var old = localStorage.getItem('german-site.sblabels'); if (old) { var ol = JSON.parse(old) || {}; for (var k in ol) if (o.l[k] == null) o.l[k] = ol[k]; localStorage.removeItem('german-site.sblabels'); o.u = Date.now(); localStorage.setItem(CFG, JSON.stringify(o)); } } catch (e) {}
     return o;
   }
@@ -46,8 +46,9 @@
     document.documentElement.classList.toggle('sb-fw', fwOn());
   }
   function cfgReload() { CF = cfgLoad(); LB = CF.l; [].forEach.call(bar.querySelectorAll('.sl[data-k]'), function (sp) { var v = LB[sp.getAttribute('data-k')] || sp.getAttribute('data-d'); if (v != null && sp.textContent !== v && !sp.parentNode.querySelector('.sin')) sp.textContent = v; }); applyCfg(); }
-  function togHide(k) { if (!k || k === 't:home') return; var i = CF.h.indexOf(k); if (i < 0) CF.h.push(k); else CF.h.splice(i, 1); cfgSave(); applyCfg(); }
-  function togList(name, k) { if (!k) return false; var l = CF[name], i = l.indexOf(k); if (i < 0) l.push(k); else l.splice(i, 1); cfgSave(); return i < 0; }
+  function stamp(n, k) { CF.fs[n + '|' + k] = Date.now(); }
+  function togHide(k) { if (!k || k === 't:home') return; var i = CF.h.indexOf(k); if (i < 0) CF.h.push(k); else CF.h.splice(i, 1); stamp('h', k); cfgSave(); applyCfg(); }
+  function togList(name, k) { if (!k) return false; var l = CF[name], i = l.indexOf(k); if (i < 0) l.push(k); else l.splice(i, 1); stamp(name, k); cfgSave(); return i < 0; }
 
   /* Drag and drop ordering (Settings mode). Mouse: drag a row. Touch: hold the row for a moment, or drag the grip at once. */
   var DR = null, dJust = 0;
@@ -112,7 +113,29 @@
     move: function (id, d) { var v = cpGet(id); if (!v) return; var l = cpList(v.g), i = -1; l.forEach(function (x, j) { if (x.id === id) i = j; }); var j = i + d; if (i < 0 || j < 0 || j >= l.length) return; l.splice(j, 0, l.splice(i, 1)[0]); l.forEach(function (x, n) { if ((x.o || 0) !== n + 1) { x.o = n + 1; cpPut(x); } }); },
     del: function (id) { var kids = cpAll().filter(function (v) { return v.p === id; }); kids.forEach(function (v) { window.__cpg.del(v.id); }); try { localStorage.removeItem(CP + id); } catch (e) {} cpDirty = true; }
   };
-  (function () { var n = 0, t = setInterval(function () { var G = window.GermanSync; if (G && G.register) { clearInterval(t); G.register({ id: 'cpages', prefix: CP, strategy: 'newest' }); G.register({ id: 'clib', keys: [CLIB], strategy: 'newest' }); G.register({ id: 'sbcfg', keys: [CFG], strategy: 'newest' }); try { G.on(function () { cpDirty = true; cfgReload(); }); } catch (e) {} } else if (++n > 100) clearInterval(t); }, 150); })();
+  /* Sync of the menu settings (sbcfg). Two devices never ask a question: lists (hidden, full width, keep offline) merge item by item,
+     the newest toggle of each item wins; names and order merge per entry, the newer device wins a clash. Nothing is ever dropped without a newer toggle. */
+  function cfgJoin(a, b) {
+    var x = a.val || {}, y = b.val || {}, nw = (b.u || 0) > (a.u || 0) ? y : x, ow = nw === x ? y : x, o = { l: {}, o: {}, h: [], fw: [], of: [], fs: {}, u: Math.max(a.u || 0, b.u || 0) }, cut = Date.now() - 90 * 864e5;
+    [ow.fs, nw.fs].forEach(function (m) { Object.keys(m || {}).forEach(function (k) { if ((m[k] || 0) > cut) o.fs[k] = Math.max(o.fs[k] || 0, m[k]); }); });
+    ['h', 'fw', 'of'].forEach(function (n) {
+      var xl = Array.isArray(x[n]) ? x[n] : [], yl = Array.isArray(y[n]) ? y[n] : [], seen = {};
+      xl.concat(yl).forEach(function (k) {
+        if (seen[k]) return; seen[k] = 1; var inx = xl.indexOf(k) >= 0, iny = yl.indexOf(k) >= 0;
+        if (inx && iny) { o[n].push(k); return; }
+        var tm = ((inx ? x : y).fs || {})[n + '|' + k] || 0, to = ((inx ? y : x).fs || {})[n + '|' + k] || 0;
+        if (tm >= to) o[n].push(k);
+      });
+    });
+    [ow.l, nw.l].forEach(function (m) { if (m && typeof m === 'object') Object.keys(m).forEach(function (k) { o.l[k] = m[k]; }); });
+    [ow.o, nw.o].forEach(function (m) { if (m && typeof m === 'object') Object.keys(m).forEach(function (k) { o.o[k] = m[k]; }); });
+    return { val: o, u: o.u };
+  }
+  function cfgMerge(L, R) {
+    var o = {}; Object.keys(L).concat(Object.keys(R)).forEach(function (k) { if (o[k]) return; var a = L[k], b = R[k]; o[k] = !a ? b : !b ? a : (a.del || b.del) ? ((b.u || 0) > (a.u || 0) ? b : a) : cfgJoin(a, b); });
+    return o;
+  }
+  (function () { var n = 0, t = setInterval(function () { var G = window.GermanSync; if (G && G.register) { clearInterval(t); G.register({ id: 'cpages', prefix: CP, strategy: 'newest', whole: true }); G.register({ id: 'clib', keys: [CLIB], strategy: 'newest', whole: true }); G.register({ id: 'sbcfg', keys: [CFG], strategy: cfgMerge, quiet: true }); try { G.on(function () { cpDirty = true; cfgReload(); }); } catch (e) {} } else if (++n > 100) clearInterval(t); }, 150); })();
   window.addEventListener('storage', function (e) { cpDirty = true; if (e.key === CFG) cfgReload(); });
   var SET_ON = false;
   var st = document.createElement('style'); st.id = 'sbar-css';
