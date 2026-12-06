@@ -549,18 +549,50 @@
   }
 
   function status() { return { conflict: S.conflict, ready: ready(), signedIn: signedIn(), busy: S.busy, err: S.err, msg: S.msg, last: get(KDS, 0) }; }
-  /* Picture files of custom pages: one small text file per picture in /german-img/. Only added, never deleted or overwritten. */
+  /* Picture files of custom pages: one small text file per picture in /german-img/, made and removed only by the app.
+     A delete is queued when he removes a picture or page; it runs only if no page or template still uses that picture. */
+  var KDEL = 'german-site.imgdel', KIQ = 'german-site.imgq', imgRe = /^[A-Za-z0-9_-]{1,64}$/, delT = 0;
+  function used(id) {
+    var q = '"' + id + '"';
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && (k.indexOf('german-site.cpage.') === 0 || k === 'german-site.clib') && (localStorage.getItem(k) || '').indexOf(q) >= 0) return true; } } catch (e) {}
+    return false;
+  }
+  function idbRemove(id) {
+    return new Promise(function (res) {
+      try { var r = indexedDB.open('german-cpages', 1); r.onupgradeneeded = function () { r.result.createObjectStore('img'); }; r.onerror = function () { res(); };
+        r.onsuccess = function () { try { var t = r.result.transaction('img', 'readwrite'); t.objectStore('img').delete(id); t.oncomplete = t.onerror = t.onabort = function () { res(); }; } catch (e) { res(); } }; } catch (e) { res(); }
+    });
+  }
+  function delRun() {
+    var m = get(KDEL, {}), ids = Object.keys(m); if (!ids.length) return;
+    (function next(i) {
+      if (i >= ids.length) return; var id = ids[i], cur = get(KDEL, {});
+      if (used(id)) { delete cur[id]; put(KDEL, cur); return next(i + 1); }
+      idbRemove(id).then(function () {
+        var q = get(KIQ, {}); if (id in q) { delete q[id]; put(KIQ, q); }
+        if (!signedIn()) return next(i + 1);
+        return dbx('https://api.dropboxapi.com/2/files/delete_v2', { path: '/german-img/' + id + '.txt' }).then(function (r) {
+          if (r.ok || r.status === 409) { var c = get(KDEL, {}); delete c[id]; put(KDEL, c); }
+          next(i + 1);
+        }, function () { next(i + 1); });
+      });
+    })(0);
+  }
+  function delSoon(ms) { clearTimeout(delT); delT = setTimeout(delRun, ms || 4000); }
   var BLOB = {
     ok: function () { return signedIn(); },
     put: function (id, text) {
-      if (!signedIn() || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return Promise.reject(new Error('out'));
+      if (!signedIn() || !imgRe.test(id)) return Promise.reject(new Error('out'));
       return dbx('https://content.dropboxapi.com/2/files/upload', { path: '/german-img/' + id + '.txt', mode: { '.tag': 'add' }, autorename: false, mute: true }, text).then(function (r) { if (r.ok || r.status === 409) return true; throw new Error('http ' + r.status); });
     },
     get: function (id) {
-      if (!signedIn() || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return Promise.resolve(null);
+      if (!signedIn() || !imgRe.test(id)) return Promise.resolve(null);
       return dbx('https://content.dropboxapi.com/2/files/download', { path: '/german-img/' + id + '.txt' }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; });
-    }
+    },
+    del: function (id) { if (!imgRe.test(id)) return; var m = get(KDEL, {}); m[id] = 0; put(KDEL, m); delSoon(); }
   };
+  window.addEventListener('online', function () { delSoon(1500); }); window.addEventListener('germansync-change', function () { delSoon(1500); });
+  delSoon(5000);
   window.GermanSync = {
     blob: BLOB,
     version: SCHEMA, register: register, signIn: signIn, signOut: signOut, syncNow: function () { return sync(); }, touch: soon,
