@@ -109,7 +109,7 @@
     set: function (id, patch) { var v = cpGet(id); if (!v) return; for (var k in patch) v[k] = patch[k]; cpPut(v); },
     add: function (g, name, ex) { var nm = (name || 'New page').trim().slice(0, 40) || 'New page', id = cpSlug(nm), l = cpList(g), mx = l.length ? l[l.length - 1].o || 0 : 0, v = ex && ex.f ? { id: id, t: nm, ic: 'star', g: g, o: mx + 1, f: 1 } : { id: id, t: nm, ic: 'star', g: g, o: mx + 1, rw: [[{ id: 'b' + Date.now().toString(36), k: 't', x: '' }]] }; if (ex && ex.p) v.p = ex.p; if (ex && ex.b) v.b = ex.b; cpPut(v); return id; },
     reorder: function (ids) { ids.forEach(function (id, n) { var x = cpGet(id); if (x && (x.o || 0) !== n + 1) { x.o = n + 1; cpPut(x); } }); },
-    del: function (id) { var kids = cpAll().filter(function (v) { return v.p === id; }); kids.forEach(function (v) { window.__cpg.del(v.id); }); try { localStorage.removeItem(CP + id); } catch (e) {} cpDirty = true; }
+    del: function (id) { var kids = cpAll().filter(function (v) { return v.p === id; }); kids.forEach(function (v) { window.__cpg.del(v.id); }); var rec = cpGet(id), G = window.GermanSync; if (rec && rec.rw && G && G.blob) rec.rw.forEach(function (r) { r.forEach(function (b) { if (b && b.k === 'i' && b.img) G.blob.del(b.img); }); }); try { localStorage.removeItem(CP + id); } catch (e) {} cpDirty = true; }
   };
   /* Sync of the menu settings (sbcfg). Two devices never ask a question: lists (hidden, full width, keep offline) merge item by item,
      the newest toggle of each item wins; names and order merge per entry, the newer device wins a clash. Nothing is ever dropped without a newer toggle. */
