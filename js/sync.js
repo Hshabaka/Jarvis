@@ -549,7 +549,20 @@
   }
 
   function status() { return { conflict: S.conflict, ready: ready(), signedIn: signedIn(), busy: S.busy, err: S.err, msg: S.msg, last: get(KDS, 0) }; }
+  /* Picture files of custom pages: one small text file per picture in /german-img/. Only added, never deleted or overwritten. */
+  var BLOB = {
+    ok: function () { return signedIn(); },
+    put: function (id, text) {
+      if (!signedIn() || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return Promise.reject(new Error('out'));
+      return dbx('https://content.dropboxapi.com/2/files/upload', { path: '/german-img/' + id + '.txt', mode: { '.tag': 'add' }, autorename: false, mute: true }, text).then(function (r) { if (r.ok || r.status === 409) return true; throw new Error('http ' + r.status); });
+    },
+    get: function (id) {
+      if (!signedIn() || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return Promise.resolve(null);
+      return dbx('https://content.dropboxapi.com/2/files/download', { path: '/german-img/' + id + '.txt' }).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; });
+    }
+  };
   window.GermanSync = {
+    blob: BLOB,
     version: SCHEMA, register: register, signIn: signIn, signOut: signOut, syncNow: function () { return sync(); }, touch: soon,
     mount: function () { mount(); mountGlobal(); }, syncIcon: function () { syncNow(); }, paint: function () { paintAll(); }, firstPull: function (ms) {
       var again = S.fpDone; S.fpDone = 1;
