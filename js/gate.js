@@ -14,12 +14,10 @@
   function rnd(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return b64u(a); }
   function mk(tag, attrs, text) { var e = document.createElement(tag); for (var k in (attrs || {})) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; }
   function remembered() { var o = get(KOK); return !!(o && o.t); }
-  function unlock() { try { sessionStorage.setItem(KEY, '1'); } catch (e) {} root.classList.remove('locked'); var g = document.getElementById('gate'); if (g) g.remove(); addLockButton(); }
-  function lock() { try { sessionStorage.removeItem(KEY); } catch (e) {} drop(KOK); var b = document.getElementById('lock-btn'); if (b) b.remove(); var u = document.getElementById('upd-btn'); if (u) u.remove(); showGate(); }
-  function addLockButton() {
-    if (document.getElementById('lock-btn')) return;
-    var b = mk('button', { id: 'lock-btn', type: 'button', 'aria-label': 'Lock screen' }, 'Lock 🔒');
-    b.addEventListener('click', lock); document.body.appendChild(b);
+  function unlock() { try { sessionStorage.setItem(KEY, '1'); } catch (e) {} root.classList.remove('locked'); var g = document.getElementById('gate'); if (g) g.remove(); addUpdButton(); }
+  function lock() { try { sessionStorage.removeItem(KEY); } catch (e) {} drop(KOK); var u = document.getElementById('upd-btn'); if (u) u.remove(); showGate(); }
+  function addUpdButton() {
+    if (document.getElementById('upd-btn')) return;
     var u = mk('button', { id: 'upd-btn', type: 'button', 'aria-label': 'Refresh the site and clear cached files' }, 'Refresh ↻');
     u.setAttribute('style', 'position:fixed;top:52px;left:10px;z-index:50;border:1px solid rgba(28,25,23,.35);border-radius:999px;padding:7px 14px;background:rgba(255,253,251,.92);color:#1c1917;font-size:13px;cursor:pointer');
     u.addEventListener('click', refreshSite); document.body.appendChild(u);
